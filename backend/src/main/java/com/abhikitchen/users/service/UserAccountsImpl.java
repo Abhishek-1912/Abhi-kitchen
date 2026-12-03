@@ -1,5 +1,9 @@
 package com.abhikitchen.users.service;
 
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Page;
+import java.util.Locale;
+import java.util.List;
 import com.abhikitchen.common.error.ApiException;
 import com.abhikitchen.users.ContactChannel;
 import com.abhikitchen.users.Role;
@@ -123,6 +127,86 @@ class UserAccountsImpl implements UserAccounts {
         user.setRole(Role.ADMIN);
         users.saveAndFlush(user);
         return true;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean promotionalConsent(UUID id) {
+        return require(id).isPromoConsent();
+    }
+
+    @Override
+    public void setPromotionalConsent(UUID id, boolean consent) {
+        require(id).setPromoConsent(consent);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UserAccount> orderDeciders() {
+        return users.findByRoleInAndDeletedAtIsNullOrderByName(List.of(Role.ADMIN, Role.KITCHEN_STAFF)).stream()
+                .map(this::view)
+                .filter(a -> a.active() && a.canAcceptRejectOrders())
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<UserAccount> customers(String query, Pageable pageable) {
+        if (query == null || query.isBlank()) {
+            return users.findByRoleAndDeletedAtIsNull(Role.CUSTOMER, pageable).map(this::view);
+        }
+        String escaped = query.trim().toLowerCase(Locale.ROOT)
+                .replace("!", "!!").replace("%", "!%").replace("_", "!_");
+        return users.searchCustomers("%" + escaped + "%", pageable).map(this::view);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UserAccount> staff() {
+        return users.findByRoleInAndDeletedAtIsNullOrderByName(List.of(Role.KITCHEN_STAFF)).stream()
+                .map(this::view)
+                .toList();
+    }
+
+    @Override
+    public UserAccount createStaff(String name, String phone, String email, String password,
+            boolean canAcceptRejectOrders) {
+        requireFree(null, ContactChannel.EMAIL, email);
+        if (users.findByEmailAndRoleAndDeletedAtIsNull(email, Role.DELIVERY_PARTNER).isPresent()) {
+            throw new ApiException(HttpStatus.CONFLICT, "CONTACT_IN_USE",
+                    "That email already belongs to a delivery partner");
+        }
+        User user = new User();
+        user.setName(name);
+        user.setPhone(phone);
+        user.setEmail(email);
+        user.setPasswordHash(passwords.encode(password));
+        user.setRole(Role.KITCHEN_STAFF);
+        users.saveAndFlush(user);
+        permit(user.getId(), canAcceptRejectOrders);
+        return view(user);
+    }
+
+    @Override
+    public UserAccount updateStaff(UUID id, boolean active, boolean canAcceptRejectOrders) {
+        User user = require(id);
+        if (user.getRole() != Role.KITCHEN_STAFF) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "STAFF_NOT_FOUND", "Staff member not found");
+        }
+        user.setStatus(active ? UserStatus.ACTIVE : UserStatus.INACTIVE);
+        users.saveAndFlush(user);
+        permit(id, canAcceptRejectOrders);
+        return view(user);
+    }
+
+    private void permit(UUID userId, boolean canAcceptReject) {
+        StaffPermission permission = permissions.findById(userId).orElseGet(() -> {
+            StaffPermission fresh = new StaffPermission();
+            fresh.setUserId(userId);
+            return fresh;
+        });
+        permission.setCanAcceptReject(canAcceptReject);
+        permissions.saveAndFlush(permission);
     }
 
     @Override

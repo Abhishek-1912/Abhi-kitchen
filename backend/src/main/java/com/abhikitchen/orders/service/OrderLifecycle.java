@@ -88,7 +88,7 @@ class OrderLifecycle {
         entry.setChangedBy(actorId);
         entry.setReason(reason);
         history.save(entry);
-        events.publishEvent(new OrderStatusChanged(orderId, to.name()));
+        events.publishEvent(new OrderStatusChanged(orderId, from == null ? null : from.name(), to.name()));
     }
 
     private static String words(OrderStatus status) {

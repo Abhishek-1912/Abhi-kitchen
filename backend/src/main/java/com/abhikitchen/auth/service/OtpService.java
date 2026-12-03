@@ -139,4 +139,10 @@ public class OtpService {
             throw new IllegalStateException(e);
         }
     }
+
+    /** Old codes serve no purpose once past the rate-limit window. */
+    @Scheduled(cron = "0 30 3 * * *", zone = "Asia/Kolkata")
+    void removeOldCodes() {
+        codes.deleteExpiredBefore(Instant.now().minus(Duration.ofDays(1)));
+    }
 }

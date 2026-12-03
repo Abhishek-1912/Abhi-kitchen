@@ -28,8 +28,10 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.event.EventListener;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -41,6 +43,7 @@ public class MenuService implements MenuPricing {
 
     private static final Sort BY_NAME = Sort.by("name", "id");
     private static final List<Boolean> EITHER = List.of(true, false);
+    private static final int POPULAR = 20;
 
     private final FoodItemRepository items;
     private final FoodAddonRepository addons;
@@ -48,15 +51,17 @@ public class MenuService implements MenuPricing {
     private final FoodItemAddonRepository links;
     private final CategoryService categories;
     private final AuditService audit;
+    private final ObjectProvider<PopularDishes> popularity;
 
     MenuService(FoodItemRepository items, FoodAddonRepository addons, FoodAddonGroupRepository groups,
-            FoodItemAddonRepository links, CategoryService categories, AuditService audit) {
+            FoodItemAddonRepository links, CategoryService categories, AuditService audit, ObjectProvider<PopularDishes> popularity) {
         this.items = items;
         this.addons = addons;
         this.groups = groups;
         this.links = links;
         this.categories = categories;
         this.audit = audit;
+        this.popularity = popularity;
     }
 
     // ----- customers -----
@@ -74,6 +79,26 @@ public class MenuService implements MenuPricing {
                 veg == null ? EITHER : List.of(veg), featured == null ? EITHER : List.of(featured),
                 pattern(query), request);
         return PageResponse.of(found, list -> list.stream().map(MenuService::view).toList());
+    }
+
+    /** The dishes ordered most lately, most popular first. Empty until orders have been delivered. */
+    @Transactional(readOnly = true)
+    public PageResponse<MenuViews.Item> popular(UUID categoryId, Boolean veg, Boolean featured, int page, int size) {
+        List<UUID> ranked = popularity.getObject().mostOrdered(POPULAR);
+        Map<UUID, FoodItem> byId = items.findAllById(ranked).stream()
+                .collect(Collectors.toMap(FoodItem::getId, f -> f));
+        Set<UUID> visible = categories.visible().stream().map(CategoryView::id).collect(Collectors.toSet());
+        List<FoodItem> shown = ranked.stream().map(byId::get)
+                .filter(f -> f != null && f.getDeletedAt() == null && visible.contains(f.getCategoryId()))
+                .filter(f -> categoryId == null || categoryId.equals(f.getCategoryId()))
+                .filter(f -> veg == null || veg == f.isVeg())
+                .filter(f -> featured == null || featured == f.isFeatured())
+                .toList();
+        var request = PageResponse.request(page, size, BY_NAME);
+        int from = (int) Math.min(request.getOffset(), shown.size());
+        int to = Math.min(from + request.getPageSize(), shown.size());
+        return PageResponse.of(new PageImpl<>(shown.subList(from, to), request, shown.size()),
+                list -> list.stream().map(MenuService::view).toList());
     }
 
     @Transactional(readOnly = true)

@@ -54,6 +54,8 @@ app:
     password: ${ADMIN_PASSWORD:}
   rate-limit:
     auth-per-minute: ${AUTH_RATE_PER_MINUTE:30}
+  orders:
+    alert-unaccepted-after: ${ALERT_UNACCEPTED_AFTER:10m}
   delivery-otp:
     key: ${DELIVERY_OTP_KEY}
   api-docs-public: ${API_DOCS_PUBLIC:false}

@@ -29,6 +29,8 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
     Page<Order> findByStatusInAndCreatedAtGreaterThanEqualAndCreatedAtLessThan(Collection<OrderStatus> statuses,
             Instant from, Instant to, Pageable pageable);
 
+    List<Order> findByStatusAndCreatedAtBefore(OrderStatus status, Instant before);
+
     List<Order> findByStatusInOrderByCreatedAtAsc(Collection<OrderStatus> statuses);
 
     /** Status changes to one order happen one at a time. */

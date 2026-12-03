@@ -25,7 +25,11 @@ class MenuController {
     @GetMapping
     PageResponse<MenuViews.Item> list(@RequestParam(required = false) UUID category,
             @RequestParam(required = false) Boolean veg, @RequestParam(required = false) Boolean featured,
+            @RequestParam(required = false) Boolean popular,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        if (Boolean.TRUE.equals(popular)) {
+            return menu.popular(category, veg, featured, page, size);
+        }
         return menu.browse(category, veg, featured, null, page, size);
     }
 

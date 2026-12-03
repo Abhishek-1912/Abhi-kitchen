@@ -23,6 +23,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -51,9 +52,11 @@ public class AssignmentService {
     private final KitchenSettingsService settings;
     private final UserAccounts accounts;
     private final AuditService audit;
+    private final ApplicationEventPublisher events;
 
     AssignmentService(DeliveryAssignmentRepository assignments, PartnerService partners, DeliveryOrders orders,
-            PaymentService payments, KitchenSettingsService settings, UserAccounts accounts, AuditService audit) {
+            PaymentService payments, KitchenSettingsService settings, UserAccounts accounts, AuditService audit,
+            ApplicationEventPublisher events) {
         this.assignments = assignments;
         this.partners = partners;
         this.orders = orders;
@@ -61,6 +64,7 @@ public class AssignmentService {
         this.settings = settings;
         this.accounts = accounts;
         this.audit = audit;
+        this.events = events;
     }
 
     // ----- admin -----
@@ -85,6 +89,7 @@ public class AssignmentService {
         orders.assignedToOwnPartner(orderId, adminId);
         assignments.saveAndFlush(assignment);
         audit.record(adminId, "ASSIGN_DELIVERY", "DeliveryAssignment", assignment.getId());
+        events.publishEvent(new DeliveryOffered(partners.userIdOf(partner.getId()), orderId));
         return adminView(assignment);
     }
 

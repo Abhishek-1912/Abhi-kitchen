@@ -1,8 +1,11 @@
 package com.abhikitchen.users.service;
 
 import com.abhikitchen.users.ContactChannel;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 /** The only way other modules read or change accounts. Contacts passed in must already be normalised. */
 public interface UserAccounts {
@@ -26,6 +29,23 @@ public interface UserAccounts {
 
     /** Created by an admin. The partner proves the mobile number or email at first sign-in. */
     UserAccount createDeliveryPartner(String name, String phone, String email);
+
+    boolean promotionalConsent(UUID id);
+
+    void setPromotionalConsent(UUID id, boolean consent);
+
+    /** Active admins, and kitchen staff who may accept orders. */
+    List<UserAccount> orderDeciders();
+
+    /** Customers whose name, mobile number or email contains {@code query}; all of them when it is null. */
+    Page<UserAccount> customers(String query, Pageable pageable);
+
+    List<UserAccount> staff();
+
+    /** Admin-created kitchen staff, signing in with email and password (D9). */
+    UserAccount createStaff(String name, String phone, String email, String password, boolean canAcceptRejectOrders);
+
+    UserAccount updateStaff(UUID id, boolean active, boolean canAcceptRejectOrders);
 
     UserAccount updateProfile(UUID id, String name, String phone, String email);
 

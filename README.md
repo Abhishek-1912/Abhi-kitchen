@@ -97,6 +97,17 @@ Location is accepted only during a delivery and deleted afterwards (hourly job).
 `/topic/orders/{orderId}/tracking` or, for admin and kitchen staff, `/topic/kitchen/orders`. The broker is
 in memory, so this assumes a single backend server. There is no arrival estimate yet.
 
+## Notifications, reviews and reports
+
+- Each order step is saved to the customer's notification list, and a new delivery to the partner's. Phone push
+  is not sent yet: device tokens are stored for when a push service is set up. No promotional messages are sent.
+- An order not accepted within 10 minutes (`ALERT_UNACCEPTED_AFTER`) alerts the admin and the staff who may
+  accept orders, once. It is never rejected automatically.
+- A customer may review a delivered order once. "Popular" is portions delivered in the last 30 days.
+- Banners are managed at `/api/v1/admin/banners`, kitchen staff at `/api/v1/admin/staff`.
+- Reports are under `/api/v1/admin/reports`. Days are Indian time and default to the last 30. Sales are the
+  totals of delivered orders by the day placed; money received is in the payments report.
+
 ## Mobile apps
 
 The first command builds and installs the development build.
@@ -123,6 +134,6 @@ pnpm typecheck && pnpm test && pnpm build:admin
 
 ## Not set up yet
 
-- GitHub repository (CI runs once the code is pushed).
+- Phone push notifications (needs a Firebase project).
 - Staging and production deployment, including where menu pictures are kept in production.
 - App identifiers `com.abhikitchen.customer` and `com.abhikitchen.delivery` are provisional; confirm before store registration.

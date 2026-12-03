@@ -20,6 +20,8 @@ public class Notification extends BaseEntity {
 
     private Instant readAt;
 
+    private UUID orderId;
+
     public UUID getUserId() {
         return userId;
     }
@@ -58,5 +60,13 @@ public class Notification extends BaseEntity {
 
     public void setReadAt(Instant readAt) {
         this.readAt = readAt;
+    }
+
+    public UUID getOrderId() {
+        return orderId;
+    }
+
+    public void setOrderId(UUID orderId) {
+        this.orderId = orderId;
     }
 }

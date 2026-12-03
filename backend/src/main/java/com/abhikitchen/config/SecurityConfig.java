@@ -61,7 +61,7 @@ public class SecurityConfig {
                             "/api/v1/auth/logout").permitAll();
                     auth.requestMatchers(HttpMethod.GET, "/uploads/**").permitAll();
                     auth.requestMatchers(HttpMethod.GET, "/api/v1/settings/public", "/api/v1/categories",
-                            "/api/v1/food-items", "/api/v1/food-items/*").permitAll();
+                            "/api/v1/food-items", "/api/v1/food-items/*", "/api/v1/banners").permitAll();
                     auth.requestMatchers(HttpMethod.GET, "/api/v1/admin/orders", "/api/v1/admin/orders/*",
                             "/api/v1/admin/kitchen/orders").hasAnyRole(ADMIN, KITCHEN);
                     auth.requestMatchers(HttpMethod.PUT, "/api/v1/admin/orders/*/status").hasAnyRole(ADMIN, KITCHEN);
@@ -81,7 +81,8 @@ public class SecurityConfig {
                     auth.requestMatchers(HttpMethod.GET, "/api/v1/payments/*").hasAnyRole(ADMIN, "CUSTOMER");
                     auth.requestMatchers("/api/v1/payments/**").hasRole(ADMIN);
                     auth.requestMatchers("/api/v1/customers/**", "/api/v1/cart/**", "/api/v1/coupons/**",
-                            "/api/v1/orders", "/api/v1/orders/**").hasRole("CUSTOMER");
+                            "/api/v1/orders", "/api/v1/orders/**", "/api/v1/reviews/**",
+                            "/api/v1/notifications/consent").hasRole("CUSTOMER");
                     auth.anyRequest().authenticated();
                 })
                 .oauth2ResourceServer(oauth -> oauth
