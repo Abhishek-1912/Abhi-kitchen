@@ -56,8 +56,14 @@ public final class OrderViews {
     }
 
     /** For admin and kitchen. Kitchen staff get no customer, address, payment or amounts. */
+    /** The latest delivery assignment of an order, as the admin sees it. */
+    public record Delivery(UUID assignmentId, UUID partnerId, String partnerName, String partnerPhone,
+            String status, String earning, String reason, Instant assignedAt, Instant deliveredAt) {
+    }
+
     public record Staff(UUID id, String orderNumber, OrderStatus status, String instructions, String reason,
             Instant placedAt, List<Item> items, Contact customer, Address address, PaymentMethod paymentMethod,
-            String total, List<Step> history, PaymentViews.Payment payment) {
+            String total, List<Step> history, PaymentViews.Payment payment,
+            Delivery delivery) {
     }
 }

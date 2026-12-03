@@ -112,7 +112,7 @@ function Form({ existing, done }: { existing?: Address; done(): void }) {
   };
   const server = fieldErrors(save.error);
   const error = (key: keyof AddressDraft) => problems[key] ?? server[key];
-  const failed = gps.error ?? find.error ?? save.error;
+  const failed = gps.error ?? save.error;
 
   return (
     <Screen footer={<Button title="Save address" busy={save.isPending} onPress={submit} />}>
@@ -133,6 +133,8 @@ function Form({ existing, done }: { existing?: Address; done(): void }) {
           {!point ? 'Not set yet. Use your current location, or find the typed address.' : mapsAvailable ? 'Drag the pin if it is not quite right.' : 'Location set.'}
         </Text>
         <Button title="Find the typed address" kind="text" busy={find.isPending} onPress={() => { save.reset(); gps.reset(); find.mutate(); }} />
+        {/* Shown beside the button: the notice at the end of the form is out of view on a small screen. */}
+        {find.error ? <Notice tone="stopped" text={find.error.message} /> : null}
         {point ? (
           <PinMap
             pins={[{ id: 'home', latitude: point.latitude, longitude: point.longitude, title: 'Deliver here' }]}

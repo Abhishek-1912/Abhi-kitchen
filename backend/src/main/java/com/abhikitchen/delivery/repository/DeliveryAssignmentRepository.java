@@ -26,4 +26,6 @@ public interface DeliveryAssignmentRepository extends JpaRepository<DeliveryAssi
     boolean existsByPartnerIdAndStatusIn(UUID partnerId, Collection<AssignmentStatus> statuses);
 
     Optional<DeliveryAssignment> findByOrderIdAndStatusIn(UUID orderId, Collection<AssignmentStatus> statuses);
+
+    Optional<DeliveryAssignment> findFirstByOrderIdOrderByCreatedAtDescIdDesc(UUID orderId);
 }

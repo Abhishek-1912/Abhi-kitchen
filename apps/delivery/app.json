@@ -6,10 +6,6 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "ios": {
-      "supportsTablet": true,
-      "bundleIdentifier": "com.abhikitchen.delivery"
-    },
     "android": {
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
@@ -20,6 +16,28 @@
       "predictiveBackGestureEnabled": false,
       "package": "com.abhikitchen.delivery"
     },
-    "scheme": "abhikitchen-delivery"
+    "scheme": "abhikitchen-delivery",
+    "platforms": [
+      "android"
+    ],
+    "plugins": [
+      "expo-secure-store",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#B8290C",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "isAndroidForegroundServiceEnabled": true,
+          "locationWhenInUsePermission": "Abhi Kitchen Partner uses your location while you have a delivery, so the customer and kitchen can follow it."
+        }
+      ]
+    ]
   }
 }

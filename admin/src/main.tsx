@@ -1,20 +1,20 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, Route, Routes } from 'react-router';
-import { SetupStatus } from './app/SetupStatus';
+import { BrowserRouter } from 'react-router';
+import { App } from './app/App';
 import './app/styles.css';
-
-const queryClient = new QueryClient();
+import { ToastHost } from './components/ui';
+import { queryClient } from './lib/api';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <Routes>
-          <Route path="*" element={<SetupStatus />} />
-        </Routes>
-      </BrowserRouter>
+      <ToastHost>
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>
+      </ToastHost>
     </QueryClientProvider>
   </StrictMode>,
 );

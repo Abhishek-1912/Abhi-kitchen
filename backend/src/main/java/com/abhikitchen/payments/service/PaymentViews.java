@@ -12,6 +12,17 @@ public final class PaymentViews {
             String codStatus, Instant createdAt) {
     }
 
+    public record Customer(String name, String phone) {
+    }
+
+    public record OrderRef(String orderNumber, Customer customer) {
+    }
+
+    /** A row of the admin's payment list: a payment with the order and customer it belongs to. */
+    public record AdminPayment(UUID id, UUID orderId, String orderNumber, Customer customer, String provider,
+            String method, String amount, String status, String codStatus, Instant createdAt) {
+    }
+
     public record Refund(UUID id, UUID paymentId, String amount, String status, String reason, Instant createdAt) {
     }
 }

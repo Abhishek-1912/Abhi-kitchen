@@ -78,7 +78,7 @@ class PaymentController {
     }
 
     @GetMapping("/admin/payments")
-    PageResponse<PaymentViews.Payment> all(@RequestParam(defaultValue = "0") int page,
+    PageResponse<PaymentViews.AdminPayment> all(@RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         return payments.all(page, size);
     }

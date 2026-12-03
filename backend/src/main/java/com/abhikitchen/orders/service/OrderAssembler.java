@@ -29,16 +29,19 @@ class OrderAssembler {
     private final OrderAddressRepository addresses;
     private final OrderStatusHistoryRepository history;
     private final PaymentService payments;
+    private final OrderDeliveries deliveries;
     private final UserAccounts accounts;
     private final JsonMapper json;
 
     OrderAssembler(OrderItemRepository items, OrderItemAddonRepository addons, OrderAddressRepository addresses,
-            OrderStatusHistoryRepository history, PaymentService payments, UserAccounts accounts, JsonMapper json) {
+            OrderStatusHistoryRepository history, PaymentService payments, OrderDeliveries deliveries,
+            UserAccounts accounts, JsonMapper json) {
         this.items = items;
         this.addons = addons;
         this.addresses = addresses;
         this.history = history;
         this.payments = payments;
+        this.deliveries = deliveries;
         this.accounts = accounts;
         this.json = json;
     }
@@ -72,7 +75,8 @@ class OrderAssembler {
                 admin ? o.getPaymentMethod() : null,
                 admin ? Money.format(o.getTotal()) : null,
                 admin ? historyOf(o.getId()) : null,
-                admin ? payments.forOrder(o.getId()).orElse(null) : null);
+                admin ? payments.forOrder(o.getId()).orElse(null) : null,
+                admin ? deliveries.latestFor(o.getId()).orElse(null) : null);
     }
 
     String snapshot(OrderViews.Address address) {

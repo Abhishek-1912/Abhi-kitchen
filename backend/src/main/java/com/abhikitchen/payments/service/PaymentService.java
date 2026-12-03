@@ -28,13 +28,15 @@ public class PaymentService {
     private final PaymentRepository payments;
     private final RefundRepository refunds;
     private final ObjectProvider<OrderOwnership> ownership;
+    private final ObjectProvider<PaymentOrders> orders;
     private final AuditService audit;
 
     PaymentService(PaymentRepository payments, RefundRepository refunds, ObjectProvider<OrderOwnership> ownership,
-            AuditService audit) {
+            ObjectProvider<PaymentOrders> orders, AuditService audit) {
         this.payments = payments;
         this.refunds = refunds;
         this.ownership = ownership;
+        this.orders = orders;
         this.audit = audit;
     }
 
@@ -89,9 +91,9 @@ public class PaymentService {
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<PaymentViews.Payment> all(int page, int size) {
+    public PageResponse<PaymentViews.AdminPayment> all(int page, int size) {
         return PageResponse.of(payments.findAll(PageResponse.request(page, size, NEWEST)),
-                list -> list.stream().map(PaymentService::view).toList());
+                list -> list.stream().map(this::adminView).toList());
     }
 
     @Transactional(readOnly = true)
@@ -140,6 +142,15 @@ public class PaymentService {
 
     private static ApiException notFound() {
         return new ApiException(HttpStatus.NOT_FOUND, "PAYMENT_NOT_FOUND", "Payment not found");
+    }
+
+    private PaymentViews.AdminPayment adminView(Payment p) {
+        PaymentViews.Payment payment = view(p);
+        PaymentViews.OrderRef order = orders.getObject().orderRef(p.getOrderId()).orElse(null);
+        return new PaymentViews.AdminPayment(payment.id(), payment.orderId(),
+                order == null ? null : order.orderNumber(), order == null ? null : order.customer(),
+                payment.provider(), payment.method(), payment.amount(), payment.status(), payment.codStatus(),
+                payment.createdAt());
     }
 
     private static PaymentViews.Payment view(Payment p) {

@@ -26,6 +26,10 @@ export const keys = {
   deliveryCode: (id: string) => ['mine', 'deliveryCode', id] as const,
   reviews: ['mine', 'reviews'] as const,
   notifications: ['mine', 'notifications'] as const,
+  partner: ['mine', 'partner'] as const,
+  jobs: ['mine', 'jobs'] as const,
+  job: (id: string) => ['mine', 'jobs', 'detail', id] as const,
+  pastDeliveries: ['mine', 'pastDeliveries'] as const,
 };
 
 const PAGE_SIZE = 20;
@@ -135,3 +139,20 @@ export const useLatestNotifications = (api: ApiClient) =>
     queryFn: () => api.notifications.list(0, PAGE_SIZE),
     refetchInterval: 30_000,
   });
+
+// ----- delivery partner -----
+
+/** There is no push yet, so new deliveries and changes made by the kitchen are found by asking often. */
+const JOB_POLL_MS = 10_000;
+
+export const useDeliveryProfile = (api: ApiClient) =>
+  useQuery({ queryKey: keys.partner, queryFn: api.delivery.profile, refetchInterval: 30_000 });
+
+export const useJobs = (api: ApiClient, enabled = true) =>
+  useQuery({ queryKey: keys.jobs, queryFn: api.delivery.assignments, enabled, refetchInterval: JOB_POLL_MS });
+
+export const useJob = (api: ApiClient, id: string) =>
+  useQuery({ queryKey: keys.job(id), queryFn: () => api.delivery.assignment(id), refetchInterval: JOB_POLL_MS });
+
+export const usePastDeliveries = (api: ApiClient) =>
+  usePages(keys.pastDeliveries, (page) => api.delivery.history(page, PAGE_SIZE));

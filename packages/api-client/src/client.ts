@@ -1,3 +1,4 @@
+import { adminEndpoints } from './admin';
 import type * as T from './types';
 
 /** The single error shape returned by the backend (PRD 14.10). Status 0 means the server was not reached. */
@@ -25,9 +26,11 @@ export interface AuthProvider {
 
 type Query = Record<string, string | number | boolean | undefined>;
 
-interface Options {
+export interface Options {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
+  /** A file upload; the browser writes its own content type for it. */
+  form?: FormData;
   query?: Query;
   headers?: Record<string, string>;
   /** Sign-in calls carry no token, so a 401 from them is an answer, not an expired session. */
@@ -62,7 +65,7 @@ export function createApiClient(
       return await fetchFn(`${root}${path}${queryString(options.query)}`, {
         method: options.method ?? 'GET',
         headers,
-        body: options.body === undefined ? undefined : JSON.stringify(options.body),
+        body: options.form ?? (options.body === undefined ? undefined : JSON.stringify(options.body)),
         signal: abort.signal,
       });
     } catch {
@@ -113,8 +116,12 @@ export function createApiClient(
         post<T.AuthResult>(`${V1}/auth/verify-otp`, { channel, destination, code }, anonymous),
       register: (input: { registrationToken: string; name: string; phone?: string; email?: string }) =>
         post<T.AuthResult>(`${V1}/auth/register`, input, anonymous),
-      refresh: (refreshToken: string) => post<T.AuthResult>(`${V1}/auth/refresh`, { refreshToken }, anonymous),
-      logout: (refreshToken: string) => post<void>(`${V1}/auth/logout`, { refreshToken }, anonymous),
+      /** Without a token the server reads the admin web app's cookie. */
+      refresh: (refreshToken?: string) => post<T.AuthResult>(`${V1}/auth/refresh`, { refreshToken }, anonymous),
+      logout: (refreshToken?: string) => post<void>(`${V1}/auth/logout`, { refreshToken }, anonymous),
+      /** Admin and kitchen staff. */
+      login: (email: string, password: string) => post<T.AuthResult>(`${V1}/auth/login`, { email, password }, anonymous),
+      me: () => request<T.Me>(`${V1}/auth/me`),
     },
     profile: {
       get: () => request<T.UserAccount>(`${V1}/customers/profile`),
@@ -168,6 +175,21 @@ export function createApiClient(
       review: (orderId: string, input: { rating: number; comment?: string }) =>
         post<T.Review>(`${V1}/orders/${id(orderId)}/review`, input),
     },
+    delivery: {
+      profile: () => request<T.DeliveryPartner>(`${V1}/delivery/profile`),
+      setAvailability: (online: boolean) => put<T.DeliveryPartner>(`${V1}/delivery/availability`, { online }),
+      assignments: () => request<T.Job[]>(`${V1}/delivery/assignments`),
+      assignment: (assignmentId: string) => request<T.Job>(`${V1}/delivery/assignments/${id(assignmentId)}`),
+      accept: (assignmentId: string) => post<T.Job>(`${V1}/delivery/assignments/${id(assignmentId)}/accept`),
+      reject: (assignmentId: string, reason: string) => post<void>(`${V1}/delivery/assignments/${id(assignmentId)}/reject`, { reason }),
+      pickup: (assignmentId: string) => post<T.Job>(`${V1}/delivery/assignments/${id(assignmentId)}/pickup`),
+      startTrip: (assignmentId: string) => post<T.Job>(`${V1}/delivery/assignments/${id(assignmentId)}/start-trip`),
+      cashCollected: (assignmentId: string) => post<T.Job>(`${V1}/delivery/assignments/${id(assignmentId)}/cod-collected`),
+      complete: (assignmentId: string, otp: string) => post<T.Job>(`${V1}/delivery/assignments/${id(assignmentId)}/complete`, { otp }),
+      history: (page = 0, size = 20) => request<T.Page<T.PastDelivery>>(`${V1}/delivery/history`, { query: { page, size } }),
+      sendLocation: (point: T.LocationPoint) => post<void>(`${V1}/delivery/location`, point),
+    },
+    admin: adminEndpoints(request),
     reviews: { mine: (page = 0, size = 20) => request<T.Page<T.Review>>(`${V1}/reviews/me`, { query: { page, size } }) },
     notifications: {
       list: (page = 0, size = 20) => request<T.Page<T.Notification>>(`${V1}/notifications`, { query: { page, size } }),
