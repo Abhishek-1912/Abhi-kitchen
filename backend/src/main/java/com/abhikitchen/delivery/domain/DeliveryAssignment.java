@@ -38,6 +38,10 @@ public class DeliveryAssignment extends BaseEntity {
 
     private Instant deliveredAt;
 
+    private int otpAttempts;
+
+    private Instant otpLockedUntil;
+
     public UUID getOrderId() {
         return orderId;
     }
@@ -132,5 +136,21 @@ public class DeliveryAssignment extends BaseEntity {
 
     public void setDeliveredAt(Instant deliveredAt) {
         this.deliveredAt = deliveredAt;
+    }
+
+    public int getOtpAttempts() {
+        return otpAttempts;
+    }
+
+    public void setOtpAttempts(int otpAttempts) {
+        this.otpAttempts = otpAttempts;
+    }
+
+    public Instant getOtpLockedUntil() {
+        return otpLockedUntil;
+    }
+
+    public void setOtpLockedUntil(Instant otpLockedUntil) {
+        this.otpLockedUntil = otpLockedUntil;
     }
 }

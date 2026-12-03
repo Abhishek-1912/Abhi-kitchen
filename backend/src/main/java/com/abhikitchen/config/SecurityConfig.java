@@ -68,7 +68,12 @@ public class SecurityConfig {
                     auth.requestMatchers(HttpMethod.PATCH, "/api/v1/admin/food-items/*/availability")
                             .hasAnyRole(ADMIN, KITCHEN);
                     auth.requestMatchers("/api/v1/admin/**").hasRole(ADMIN);
+                    auth.requestMatchers(HttpMethod.POST, "/api/v1/delivery/webhooks/*").permitAll();
                     auth.requestMatchers("/api/v1/delivery/**").hasRole("DELIVERY_PARTNER");
+                    // The socket is authenticated by the token in its STOMP CONNECT frame.
+                    auth.requestMatchers("/ws").permitAll();
+                    auth.requestMatchers(HttpMethod.GET, "/api/v1/orders/*/tracking")
+                            .hasAnyRole(ADMIN, "CUSTOMER", "DELIVERY_PARTNER");
                     // Online payment is not connected; a webhook would be authenticated by its signature.
                     auth.requestMatchers(HttpMethod.POST, "/api/v1/payments/webhooks/*").permitAll();
                     auth.requestMatchers(HttpMethod.POST, "/api/v1/payments/create-order", "/api/v1/payments/verify")

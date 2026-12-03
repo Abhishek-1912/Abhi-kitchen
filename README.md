@@ -10,8 +10,8 @@ Single cloud kitchen food ordering and delivery platform.
 | `packages/` | Shared API client, auth, realtime and native UI code |
 | `infra/` | Local PostgreSQL and the backend Dockerfile |
 
-Current state: project setup and database (see [docs/database.md](docs/database.md)). Sign-in, profile, kitchen settings, addresses, menu, cart, coupon, order and cash-on-delivery APIs are built.
-Online payment (Razorpay) is switched off. Each app shows whether it can reach the backend.
+Current state: project setup and database (see [docs/database.md](docs/database.md)). Sign-in, profile, kitchen settings, addresses, menu, cart, coupon, order, cash-on-delivery, own-delivery and live tracking APIs are built.
+Online payment (Razorpay) and third-party delivery are switched off. Each app shows whether it can reach the backend.
 
 ## You need
 
@@ -79,8 +79,23 @@ In production the folder (`/data/uploads` in the Docker image) needs a disk that
 - Only cash on delivery works. `POST /api/v1/orders` needs an `Idempotency-Key` header.
 - UPI, card and the Razorpay addresses (`/api/v1/payments/create-order`, `/verify`, `/webhooks/{provider}`,
   refunds) answer `ONLINE_PAYMENT_UNAVAILABLE`.
-- An order can be taken as far as ready for pickup. Delivery, and so cash collection, is not built yet.
+- Cash is recorded by the delivery partner at the door and reconciled by the admin.
+- If cooked food cannot be delivered, the admin ends the order with
+  `POST /api/v1/admin/orders/{id}/delivery-failed` and a reason the customer will see. This cancels the order and
+  frees the partner. Cash already recorded as collected stays recorded; return it to the customer yourself.
 - Tax is charged on food after any discount; the delivery fee is not taxed. Confirm both with your accountant.
+
+## Delivery and tracking
+
+1. The admin creates a partner (`POST /api/v1/admin/partners`) and approves them.
+2. The partner signs in by OTP, goes online, and the admin assigns an order that is ready for pickup.
+3. The partner accepts, picks up, starts the trip, records the cash and enters the customer's 4-digit code.
+   Five wrong codes lock it for five minutes.
+
+Location is accepted only during a delivery and deleted afterwards (hourly job). Live updates use STOMP at
+`/ws`: send `Authorization: Bearer <token>` in the CONNECT frame, then subscribe to
+`/topic/orders/{orderId}/tracking` or, for admin and kitchen staff, `/topic/kitchen/orders`. The broker is
+in memory, so this assumes a single backend server. There is no arrival estimate yet.
 
 ## Mobile apps
 

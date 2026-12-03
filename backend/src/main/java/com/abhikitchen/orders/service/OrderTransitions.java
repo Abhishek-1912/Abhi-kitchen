@@ -43,11 +43,22 @@ final class OrderTransitions {
             Map.entry(REFUND_PENDING, EnumSet.of(REFUNDED)),
             Map.entry(REFUNDED, EnumSet.noneOf(OrderStatus.class)));
 
+    private static final Set<OrderStatus> UNDELIVERABLE_FROM =
+            EnumSet.of(READY_FOR_PICKUP, DELIVERY_ASSIGNED, PICKED_UP, OUT_FOR_DELIVERY);
+
     private OrderTransitions() {
     }
 
     static boolean allowed(OrderStatus from, OrderStatus to) {
         return NEXT.get(from).contains(to);
+    }
+
+    /**
+     * Cooked food that cannot be delivered. Kept apart from {@code allowed}: ending such an order also has to
+     * end its delivery, so the ordinary cancel must not be able to do it.
+     */
+    static boolean mayFailDelivery(OrderStatus status) {
+        return UNDELIVERABLE_FROM.contains(status);
     }
 
     static boolean customerMayCancel(OrderStatus status) {

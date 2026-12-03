@@ -248,7 +248,7 @@ class SignInTest extends PostgresTest {
         Reply session = signIn("MOBILE", phone);
         assertThat(session.<String>read("$.user.role")).isEqualTo("DELIVERY_PARTNER");
         String token = session.read("$.accessToken");
-        assertThat(status(token, "/api/v1/delivery/profile")).isEqualTo(404); // allowed; not built yet
+        assertThat(status(token, "/api/v1/delivery/profile")).isEqualTo(404); // allowed, but has no partner record
         assertThat(status(token, "/api/v1/customers/profile")).isEqualTo(403);
         assertThat(status(token, "/api/v1/admin/orders")).isEqualTo(403);
     }

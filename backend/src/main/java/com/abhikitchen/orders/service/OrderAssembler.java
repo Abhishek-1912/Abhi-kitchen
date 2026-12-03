@@ -79,7 +79,7 @@ class OrderAssembler {
         return json.writeValueAsString(address);
     }
 
-    private List<OrderViews.Item> itemsOf(UUID orderId) {
+    List<OrderViews.Item> itemsOf(UUID orderId) {
         List<OrderItem> lines = items.findByOrderIdOrderByCreatedAtAscIdAsc(orderId);
         Collection<UUID> ids = lines.stream().map(OrderItem::getId).toList();
         Map<UUID, List<OrderItemAddon>> extras = addons.findByOrderItemIdIn(ids).stream()
@@ -94,7 +94,7 @@ class OrderAssembler {
                 .toList();
     }
 
-    private OrderViews.Address addressOf(UUID orderId) {
+    OrderViews.Address addressOf(UUID orderId) {
         return addresses.findByOrderId(orderId)
                 .map(a -> json.readValue(a.getAddressSnapshot(), OrderViews.Address.class))
                 .orElse(null);
@@ -106,7 +106,7 @@ class OrderAssembler {
                 .toList();
     }
 
-    private OrderViews.Contact contact(UUID customerId) {
+    OrderViews.Contact contact(UUID customerId) {
         return accounts.findById(customerId)
                 .map(a -> new OrderViews.Contact(a.id(), a.name(), a.phone()))
                 .orElse(null);

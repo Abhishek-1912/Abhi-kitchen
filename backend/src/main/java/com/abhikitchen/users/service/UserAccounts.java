@@ -24,6 +24,9 @@ public interface UserAccounts {
     /** Creates the first admin if none exists. */
     boolean createFirstAdmin(String name, String phone, String email, String password);
 
+    /** Created by an admin. The partner proves the mobile number or email at first sign-in. */
+    UserAccount createDeliveryPartner(String name, String phone, String email);
+
     UserAccount updateProfile(UUID id, String name, String phone, String email);
 
     UserAccount setVerifiedContact(UUID id, ContactChannel channel, String destination);

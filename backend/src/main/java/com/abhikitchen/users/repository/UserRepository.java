@@ -17,6 +17,8 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     Optional<User> findByEmailAndEmailVerifiedAtIsNotNullAndDeletedAtIsNull(String email);
 
+    Optional<User> findByEmailAndRoleAndDeletedAtIsNull(String email, Role role);
+
     @Query("select u from User u where lower(u.email) = ?1 and u.deletedAt is null "
             + "and u.role in (com.abhikitchen.users.Role.ADMIN, com.abhikitchen.users.Role.KITCHEN_STAFF)")
     Optional<User> findStaffByEmail(String email);

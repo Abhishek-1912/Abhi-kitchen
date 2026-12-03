@@ -50,6 +50,23 @@ public class PaymentService {
         payments.save(payment);
     }
 
+    /** The delivery partner took the cash at the door. Safe to repeat. */
+    public void collectCash(UUID orderId, UUID collectedBy) {
+        Payment payment = cashFor(orderId);
+        if (payment.getCodStatus() == CodStatus.PENDING) {
+            payment.setCodStatus(CodStatus.COLLECTED);
+            payment.setStatus(PaymentStatus.CAPTURED);
+            payment.setCodCollectedBy(collectedBy);
+            audit.record(collectedBy, "COLLECT_CASH", "Payment", payment.getId());
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public boolean cashOutstanding(UUID orderId) {
+        return payments.findByOrderId(orderId).stream()
+                .anyMatch(p -> p.getPaymentMethod() == PaymentType.COD && p.getCodStatus() == CodStatus.PENDING);
+    }
+
     /** The order will not be delivered, so no cash is due any more. */
     public void voidCash(UUID orderId) {
         payments.findByOrderId(orderId).stream()
@@ -107,6 +124,14 @@ public class PaymentService {
                     "Cash orders have nothing to refund online");
         }
         throw OnlinePayments.unavailable();
+    }
+
+    private Payment cashFor(UUID orderId) {
+        return payments.findByOrderId(orderId).stream()
+                .filter(p -> p.getPaymentMethod() == PaymentType.COD)
+                .findFirst()
+                .orElseThrow(() -> new ApiException(HttpStatus.CONFLICT, "NOT_A_CASH_ORDER",
+                        "This order is not paid in cash"));
     }
 
     private Payment require(UUID id) {

@@ -15,6 +15,7 @@ Never edit a migration that has run on a shared environment; add a new one.
 | V8 | email sign-in: verified phone and email on users, OTP destination and channel, token rotation |
 | V9 | kitchen location on kitchen_settings, used for the delivery radius |
 | V10 | order_number_seq, for order numbers AK-1001 onwards |
+| V11 | wrong delivery-code attempts and lock time on delivery_assignments |
 
 ## Conventions
 

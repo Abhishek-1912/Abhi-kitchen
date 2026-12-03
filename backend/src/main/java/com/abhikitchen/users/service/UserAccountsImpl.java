@@ -49,7 +49,8 @@ class UserAccountsImpl implements UserAccounts {
         Optional<User> found = channel == ContactChannel.MOBILE
                 ? users.findByPhoneAndPhoneVerifiedAtIsNotNullAndDeletedAtIsNull(destination)
                         .or(() -> users.findByPhoneAndRoleAndDeletedAtIsNull(destination, Role.DELIVERY_PARTNER))
-                : users.findByEmailAndEmailVerifiedAtIsNotNullAndDeletedAtIsNull(destination);
+                : users.findByEmailAndEmailVerifiedAtIsNotNullAndDeletedAtIsNull(destination)
+                        .or(() -> users.findByEmailAndRoleAndDeletedAtIsNull(destination, Role.DELIVERY_PARTNER));
         // Admin and staff use passwords only.
         return found.filter(u -> u.getRole() == Role.CUSTOMER || u.getRole() == Role.DELIVERY_PARTNER)
                 .map(this::view);
@@ -60,6 +61,9 @@ class UserAccountsImpl implements UserAccounts {
         User user = require(id);
         if (channel == ContactChannel.MOBILE && user.getPhoneVerifiedAt() == null) {
             user.setPhoneVerifiedAt(Instant.now());
+        }
+        if (channel == ContactChannel.EMAIL && user.getEmailVerifiedAt() == null) {
+            user.setEmailVerifiedAt(Instant.now());
         }
         return view(users.saveAndFlush(user));
     }
@@ -73,6 +77,28 @@ class UserAccountsImpl implements UserAccounts {
         user.setEmail(email);
         user.setRole(Role.CUSTOMER);
         stamp(user, verified);
+        return view(users.saveAndFlush(user));
+    }
+
+    @Override
+    public UserAccount createDeliveryPartner(String name, String phone, String email) {
+        requireFree(null, ContactChannel.MOBILE, phone);
+        if (users.findByPhoneAndRoleAndDeletedAtIsNull(phone, Role.DELIVERY_PARTNER).isPresent()) {
+            throw new ApiException(HttpStatus.CONFLICT, "CONTACT_IN_USE",
+                    "That mobile number already belongs to a delivery partner");
+        }
+        if (email != null) {
+            requireFree(null, ContactChannel.EMAIL, email);
+            if (users.findByEmailAndRoleAndDeletedAtIsNull(email, Role.DELIVERY_PARTNER).isPresent()) {
+                throw new ApiException(HttpStatus.CONFLICT, "CONTACT_IN_USE",
+                        "That email already belongs to a delivery partner");
+            }
+        }
+        User user = new User();
+        user.setName(name);
+        user.setPhone(phone);
+        user.setEmail(email);
+        user.setRole(Role.DELIVERY_PARTNER);
         return view(users.saveAndFlush(user));
     }
 

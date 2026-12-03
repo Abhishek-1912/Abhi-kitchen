@@ -10,6 +10,7 @@ import com.abhikitchen.orders.repository.OrderRepository;
 import com.abhikitchen.orders.repository.OrderStatusHistoryRepository;
 import com.abhikitchen.payments.service.PaymentService;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
@@ -22,14 +23,16 @@ class OrderLifecycle {
     private final CouponService coupons;
     private final PaymentService payments;
     private final AuditService audit;
+    private final ApplicationEventPublisher events;
 
     OrderLifecycle(OrderRepository orders, OrderStatusHistoryRepository history, CouponService coupons,
-            PaymentService payments, AuditService audit) {
+            PaymentService payments, AuditService audit, ApplicationEventPublisher events) {
         this.orders = orders;
         this.history = history;
         this.coupons = coupons;
         this.payments = payments;
         this.audit = audit;
+        this.events = events;
     }
 
     Order lock(UUID orderId) {
@@ -43,11 +46,22 @@ class OrderLifecycle {
 
     /** {@code order} must be locked by the caller. */
     void move(Order order, OrderStatus to, UUID actorId, String reason) {
-        OrderStatus from = order.getStatus();
-        if (!OrderTransitions.allowed(from, to)) {
-            throw new ApiException(HttpStatus.CONFLICT, "INVALID_STATUS_CHANGE",
-                    "An order that is " + words(from) + " cannot become " + words(to));
+        if (!OrderTransitions.allowed(order.getStatus(), to)) {
+            throw refused("An order that is " + words(order.getStatus()) + " cannot become " + words(to));
         }
+        apply(order, to, actorId, reason);
+    }
+
+    /** Cancels an order whose food cannot be delivered. {@code order} must be locked by the caller. */
+    void failDelivery(Order order, UUID actorId, String reason) {
+        if (!OrderTransitions.mayFailDelivery(order.getStatus())) {
+            throw refused("An order that is " + words(order.getStatus()) + " has no delivery that can fail");
+        }
+        apply(order, OrderStatus.CANCELLED, actorId, reason);
+    }
+
+    private void apply(Order order, OrderStatus to, UUID actorId, String reason) {
+        OrderStatus from = order.getStatus();
         order.setStatus(to);
         if (to == OrderStatus.CANCELLED || to == OrderStatus.REJECTED) {
             order.setReason(reason);
@@ -56,6 +70,10 @@ class OrderLifecycle {
         }
         record(order.getId(), from, to, actorId, reason);
         audit.record(actorId, "ORDER_" + to.name(), "Order", order.getId());
+    }
+
+    private static ApiException refused(String message) {
+        return new ApiException(HttpStatus.CONFLICT, "INVALID_STATUS_CHANGE", message);
     }
 
     static ApiException notFound() {
@@ -70,6 +88,7 @@ class OrderLifecycle {
         entry.setChangedBy(actorId);
         entry.setReason(reason);
         history.save(entry);
+        events.publishEvent(new OrderStatusChanged(orderId, to.name()));
     }
 
     private static String words(OrderStatus status) {

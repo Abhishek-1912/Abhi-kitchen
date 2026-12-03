@@ -5,7 +5,7 @@ export const KITCHEN_ORDERS_TOPIC = '/topic/kitchen/orders';
 
 export const webSocketUrl = (apiBaseUrl: string) => `${apiBaseUrl.replace(/\/+$/, '').replace(/^http/, 'ws')}/ws`;
 
-/** STOMP client for order tracking. The backend endpoint arrives with the tracking module. */
+/** STOMP client for order tracking and the kitchen board. The connection is for listening only. */
 export function createTrackingClient(apiBaseUrl: string, accessToken: string): Client {
   return new Client({
     brokerURL: webSocketUrl(apiBaseUrl),
