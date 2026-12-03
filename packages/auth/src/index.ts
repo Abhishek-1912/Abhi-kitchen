@@ -14,3 +14,5 @@ export function canAccessAdminArea(role: Role, area: AdminArea): boolean {
   if (role === 'ADMIN') return true;
   return role === 'KITCHEN_STAFF' && area !== 'management';
 }
+
+export * from './session';

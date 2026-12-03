@@ -11,12 +11,15 @@ Single cloud kitchen food ordering and delivery platform.
 | `infra/` | Local PostgreSQL and the backend Dockerfile |
 
 Current state: project setup and database (see [docs/database.md](docs/database.md)). Sign-in, profile, kitchen settings, addresses, menu, cart, coupon, order, cash-on-delivery, own-delivery and live tracking APIs are built.
-Online payment (Razorpay) and third-party delivery are switched off. Each app shows whether it can reach the backend.
+The customer app's screens are built on those APIs (see below). Its main flows have been tried on an iOS
+simulator against a local backend, not yet on Android or a physical phone. The delivery app and admin dashboard
+still only show whether they can reach the backend. Online payment (Razorpay) and third-party delivery are
+switched off.
 
 ## You need
 
 JDK 17 or newer, Docker Desktop (running), Node 24, and pnpm (`corepack enable`, or prefix commands with `npx pnpm@12.25.1`).
-Mobile builds also need Xcode (iOS) and Android Studio (Android).
+Mobile builds also need Xcode with an iOS Simulator runtime and CocoaPods (iOS), or Android Studio (Android).
 
 ## First run
 
@@ -110,7 +113,10 @@ in memory, so this assumes a single backend server. There is no arrival estimate
 
 ## Mobile apps
 
-The first command builds and installs the development build.
+These commands build and install a development build. iOS needs Xcode and CocoaPods; Android needs the Android
+SDK (install it from Android Studio). The customer app has been built and run on an iOS 27.2 simulator (iPhone 17),
+using `expo prebuild` and an Xcode build rather than the one-step command below. No Android build and no delivery
+app native build has been run.
 
 ```bash
 pnpm --filter @abhikitchen/customer ios
@@ -120,7 +126,45 @@ pnpm --filter @abhikitchen/customer ios
 pnpm --filter @abhikitchen/delivery android
 ```
 
-On a real phone, copy the app's `.env.example` to `.env` and set `EXPO_PUBLIC_API_URL`.
+Without those tools, the customer app may also run in the Expo Go app on a phone (not tried):
+
+```bash
+pnpm --filter @abhikitchen/customer start --go
+```
+
+On a real phone, copy the app's `.env.example` to `.env` and set `EXPO_PUBLIC_API_URL`, and set the backend's
+`PUBLIC_BASE_URL` to the same computer address so pictures load.
+
+## Customer app
+
+Screens: splash, sign-in and registration by mobile or email code; home with banners, offers, categories,
+featured and popular dishes; categories, menu and search with a veg filter; dish details with add-ons; cart and
+coupons; addresses with a delivery-area check; checkout, payment (cash on delivery) and confirmation; live
+tracking with the delivery code; order history, details, cancel and reorder; reviews; notifications and
+promotional consent; profile, contact verification, sign-out and account deletion.
+
+| Setting (`apps/customer/.env`) | Purpose |
+|---|---|
+| `EXPO_PUBLIC_API_URL` | Backend address. Defaults to port 8095 on this computer (`10.0.2.2` on the Android emulator) |
+| `EXPO_PUBLIC_PRIVACY_URL` | Published privacy policy. Until set, Profile says it is not published |
+| `GOOGLE_MAPS_ANDROID_API_KEY` | Android maps in your own builds. Read at build time |
+
+Tried on the iOS simulator: mobile-code sign-in and registration, home, an address from the current location,
+dish add-ons including editing a cart line, coupon, cash-on-delivery order, live tracking through to delivered,
+staying signed in after a restart, order history, reorder, profile and sign-out. Not tried there: email sign-in,
+a wrong code, an address outside the delivery area, moving the map pin, searching a typed address, reviews, order
+cancellation, the offers tab, notifications, promotional consent, search, the veg filter, the categories screen,
+quick add, profile editing and account deletion.
+
+To try it, first save the kitchen settings and add a category and a dish (see Kitchen setup and Menu pictures).
+With `OTP_LOG_CODES=true`, sign-in codes are in the backend log. An order moves forward only when the admin and
+delivery partner act on it through the API.
+
+Limits:
+- Addresses use the phone's location or its built-in address lookup. There is no address search suggestion list.
+- Sign-in is required before browsing the menu. Light theme only.
+- `expo-location` is pinned to 58.0.23, one patch behind what `expo-doctor` expects, because of the
+  workspace's minimum package age. Update it later.
 
 ## Checks
 
@@ -136,4 +180,5 @@ pnpm typecheck && pnpm test && pnpm build:admin
 
 - Phone push notifications (needs a Firebase project).
 - Staging and production deployment, including where menu pictures are kept in production.
+- SMS provider for mobile codes, a published privacy policy, an Android maps key, final logo and app icon.
 - App identifiers `com.abhikitchen.customer` and `com.abhikitchen.delivery` are provisional; confirm before store registration.

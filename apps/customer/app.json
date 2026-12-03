@@ -20,6 +20,24 @@
       "predictiveBackGestureEnabled": false,
       "package": "com.abhikitchen.customer"
     },
-    "scheme": "abhikitchen-customer"
+    "scheme": "abhikitchen-customer",
+    "plugins": [
+      "expo-secure-store",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#B8290C",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Abhi Kitchen uses your location only when you ask it to fill in your delivery address."
+        }
+      ]
+    ]
   }
 }

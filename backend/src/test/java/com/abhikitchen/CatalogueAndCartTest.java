@@ -245,6 +245,24 @@ class CatalogueAndCartTest extends PostgresTest {
     }
 
     @Test
+    void addonsOnACartLineCanBeChangedWhileKeepingSome() throws Exception {
+        String group = group(0, 3);
+        String raita = addon(group, "25");
+        String egg = addon(group, "20");
+        String item = item(category(true), "Biryani", "300.00", List.of(raita, egg));
+        String line = add(item, 1, List.of(raita)).read("$.items[0].id");
+
+        Reply more = call(customer, put("/api/v1/cart/items/" + line),
+                "{\"quantity\":2,\"addonIds\":[\"" + raita + "\",\"" + egg + "\"]}");
+        assertThat(more.status()).as(more.body()).isEqualTo(200);
+        assertThat(more.<String>read("$.subtotal")).isEqualTo("690.00");
+        Reply fewer = call(customer, put("/api/v1/cart/items/" + line),
+                "{\"quantity\":2,\"addonIds\":[\"" + egg + "\"]}");
+        assertThat(fewer.status()).as(fewer.body()).isEqualTo(200);
+        assertThat(fewer.<String>read("$.subtotal")).isEqualTo("640.00");
+    }
+
+    @Test
     void simultaneousAddsDoNotLoseOrDuplicateItems() throws Exception {
         String item = item(category(true), "Vada", "40.00", List.of());
         var pool = Executors.newFixedThreadPool(6);

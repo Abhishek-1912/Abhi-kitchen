@@ -11,7 +11,7 @@ public interface CartItemAddonRepository extends JpaRepository<CartItemAddon, Ca
 
     List<CartItemAddon> findByCartItemId(UUID cartItemId);
 
-    @Modifying(flushAutomatically = true)
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("delete from CartItemAddon a where a.cartItemId = ?1")
     void deleteFor(UUID cartItemId);
 }
