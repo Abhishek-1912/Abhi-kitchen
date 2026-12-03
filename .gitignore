@@ -1,0 +1,13 @@
+node_modules/
+target/
+dist/
+.expo/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+apps/*/ios/
+apps/*/android/
+expo-env.d.ts
+backend/data/

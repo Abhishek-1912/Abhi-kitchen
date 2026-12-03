@@ -1,0 +1,6 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "admin", "runtimeExecutable": "npx", "runtimeArgs": ["-y", "pnpm@12.25.1", "--filter", "@abhikitchen/admin", "dev"], "port": 5180 }
+  ]
+}

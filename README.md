@@ -1,0 +1,113 @@
+# Abhi Kitchen
+
+Single cloud kitchen food ordering and delivery platform.
+
+| Folder | What it is |
+|---|---|
+| `backend/` | Spring Boot 4.1.2 API, Java 17, Flyway migrations |
+| `apps/customer/`, `apps/delivery/` | Expo SDK 58 apps (development builds) |
+| `admin/` | React + Vite admin dashboard |
+| `packages/` | Shared API client, auth, realtime and native UI code |
+| `infra/` | Local PostgreSQL and the backend Dockerfile |
+
+Current state: project setup and database (see [docs/database.md](docs/database.md)). Sign-in, profile, kitchen settings, addresses, menu, cart, coupon, order and cash-on-delivery APIs are built.
+Online payment (Razorpay) is switched off. Each app shows whether it can reach the backend.
+
+## You need
+
+JDK 17 or newer, Docker Desktop (running), Node 24, and pnpm (`corepack enable`, or prefix commands with `npx pnpm@12.25.1`).
+Mobile builds also need Xcode (iOS) and Android Studio (Android).
+
+## First run
+
+Run each from the repository root.
+
+```bash
+cp -n .env.example .env
+```
+
+Generate three keys, one each for `DELIVERY_OTP_KEY`, `JWT_SECRET` and `OTP_HASH_KEY` in `.env`:
+
+```bash
+openssl rand -base64 32
+```
+
+```bash
+docker compose --env-file .env -f infra/docker-compose.yml up -d --wait
+```
+
+```bash
+set -a; . ./.env; set +a; (cd backend && ./mvnw spring-boot:run)
+```
+
+In a second terminal:
+
+```bash
+pnpm install
+```
+
+```bash
+pnpm --filter @abhikitchen/admin dev
+```
+
+- Admin: http://localhost:5180
+- API health: http://localhost:8095/actuator/health
+- API docs (local only): http://localhost:8095/swagger-ui.html
+
+## Sign-in settings
+
+- With `OTP_LOG_CODES=true`, codes appear in the backend log. This is for your own machine only.
+- For real email, put your Resend key in `RESEND_API_KEY`. The `onboarding@resend.dev` sender is for testing;
+  verify your own domain in Resend before emailing customers.
+- Mobile codes need an SMS provider, which is not chosen yet.
+- For the first admin, fill `ADMIN_NAME`, `ADMIN_PHONE`, `ADMIN_EMAIL` and `ADMIN_PASSWORD`, then restart.
+
+## Kitchen setup
+
+The kitchen shows as closed and refuses addresses until the admin saves settings with `PUT /api/v1/admin/settings`
+(hours, kitchen location, radius, charges, tax rate).
+
+## Menu pictures
+
+Pictures are saved on the server in `backend/data/uploads` and served under `/uploads`; no outside account is
+needed. Upload one as multipart field `file` to `POST /api/v1/admin/uploads/images` (JPEG, PNG or WebP, up to
+5 MB). On a phone, set `PUBLIC_BASE_URL` to your computer's network address before uploading.
+In production the folder (`/data/uploads` in the Docker image) needs a disk that survives restarts, plus backups.
+
+## Orders and payments
+
+- Only cash on delivery works. `POST /api/v1/orders` needs an `Idempotency-Key` header.
+- UPI, card and the Razorpay addresses (`/api/v1/payments/create-order`, `/verify`, `/webhooks/{provider}`,
+  refunds) answer `ONLINE_PAYMENT_UNAVAILABLE`.
+- An order can be taken as far as ready for pickup. Delivery, and so cash collection, is not built yet.
+- Tax is charged on food after any discount; the delivery fee is not taxed. Confirm both with your accountant.
+
+## Mobile apps
+
+The first command builds and installs the development build.
+
+```bash
+pnpm --filter @abhikitchen/customer ios
+```
+
+```bash
+pnpm --filter @abhikitchen/delivery android
+```
+
+On a real phone, copy the app's `.env.example` to `.env` and set `EXPO_PUBLIC_API_URL`.
+
+## Checks
+
+```bash
+(cd backend && ./mvnw verify)
+```
+
+```bash
+pnpm typecheck && pnpm test && pnpm build:admin
+```
+
+## Not set up yet
+
+- GitHub repository (CI runs once the code is pushed).
+- Staging and production deployment, including where menu pictures are kept in production.
+- App identifiers `com.abhikitchen.customer` and `com.abhikitchen.delivery` are provisional; confirm before store registration.
